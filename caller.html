@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Позвонить тёще</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: #0a0a14;
+  font-family: 'Nunito', sans-serif;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── IDLE SCREEN ── */
+.idle-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 30px;
+}
+
+.avatar-ring {
+  position: relative;
+  width: 130px; height: 130px;
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-bg {
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1a3a6a, #2a5a9a);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 52px;
+  border: 3px solid rgba(100,160,255,0.3);
+}
+
+.name {
+  font-size: 28px; font-weight: 900;
+  color: #fff; letter-spacing: 1px;
+}
+.subtitle {
+  font-size: 15px; font-weight: 700;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 1px;
+  margin-top: -18px;
+}
+.status-text {
+  font-size: 14px; font-weight: 700;
+  color: rgba(100,200,100,0.8);
+  letter-spacing: 1px;
+  min-height: 20px;
+}
+
+/* Call button */
+.call-btn {
+  width: 86px; height: 86px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #20c040, #10a030);
+  border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 30px rgba(32,192,64,0.5);
+  transition: all 0.15s;
+  font-size: 36px;
+}
+.call-btn:active { transform: scale(0.93); box-shadow: 0 3px 16px rgba(32,192,64,0.4); }
+.call-btn.calling {
+  background: linear-gradient(135deg, #c04020, #a02010);
+  box-shadow: 0 6px 30px rgba(192,64,32,0.5);
+  animation: callPulse 1.2s ease-in-out infinite;
+}
+@keyframes callPulse {
+  0%,100% { box-shadow: 0 6px 30px rgba(192,64,32,0.5); }
+  50%      { box-shadow: 0 6px 50px rgba(192,64,32,0.8); }
+}
+.call-label {
+  font-size: 13px; font-weight: 900;
+  color: rgba(255,255,255,0.6);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: -22px;
+}
+
+/* ── ACTIVE CALL SCREEN ── */
+.call-screen {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  background: #000;
+}
+.call-screen.active { display: flex; }
+
+.remote-video-wrap {
+  flex: 1;
+  position: relative;
+  background: #0d0d0d;
+  overflow: hidden;
+}
+#remoteVideo {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+#localVideoSmall {
+  position: absolute;
+  bottom: 14px; right: 14px;
+  width: 90px; height: 120px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,0.3);
+  background: #111;
+}
+.caller-status {
+  position: absolute;
+  top: 14px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.6);
+  color: rgba(255,255,255,0.8);
+  font-size: 13px; font-weight: 700;
+  padding: 5px 16px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.call-timer {
+  position: absolute;
+  top: 40px; left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.5);
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px;
+}
+
+/* ── CONTROLS BAR ── */
+.controls {
+  background: #111;
+  padding: 22px 30px 30px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 16px;
+}
+.ctrl-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+.ctrl-icon {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  transition: all 0.15s;
+}
+.ctrl-icon:active { transform: scale(0.9); }
+.ctrl-label {
+  font-size: 12px; font-weight: 800;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.btn-mic   .ctrl-icon { background: rgba(255,255,255,0.12); }
+.btn-mic.muted .ctrl-icon { background: rgba(255,60,60,0.3); }
+.btn-end   .ctrl-icon { background: #c03020; box-shadow: 0 4px 20px rgba(192,48,32,0.5); }
+.btn-cam   .ctrl-icon { background: rgba(255,255,255,0.12); }
+.btn-cam.off .ctrl-icon { background: rgba(255,60,60,0.3); }
+</style>
+</head>
+<body>
+
+<!-- IDLE / CALLING SCREEN -->
+<div class="idle-screen" id="idleScreen">
+  <div class="avatar-ring">
+    <div class="avatar-bg">👵</div>
+  </div>
+  <div class="name">Тёща</div>
+  <div class="subtitle">Домашний компьютер</div>
+  <div class="status-text" id="idleStatus">Готов к звонку</div>
+  <button class="call-btn" id="callBtn" onclick="toggleCall()">📞</button>
+  <div class="call-label" id="callLabel">ПОЗВОНИТЬ</div>
+</div>
+
+<!-- ACTIVE CALL SCREEN -->
+<div class="call-screen" id="callScreen">
+  <div class="remote-video-wrap">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideoSmall" autoplay playsinline muted></video>
+    <div class="caller-status" id="callerStatus">Соединение...</div>
+    <div class="call-timer" id="callTimer">0:00</div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn btn-mic" id="btnMic" onclick="toggleMic()">
+      <div class="ctrl-icon">🎤</div>
+      <div class="ctrl-label">Микрофон</div>
+    </button>
+    <button class="ctrl-btn btn-end" onclick="endCall()">
+      <div class="ctrl-icon">📵</div>
+      <div class="ctrl-label">Завершить</div>
+    </button>
+    <button class="ctrl-btn btn-cam" id="btnCam" onclick="toggleCam()">
+      <div class="ctrl-icon">📷</div>
+      <div class="ctrl-label">Камера</div>
+    </button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const TESCA_PEER_ID = 'tesca-pashchenko-home-2026';
+
+let peer = null;
+let currentCall = null;
+let localStream = null;
+let isCalling = false;
+let micMuted = false;
+let camOff = false;
+let timerInterval = null;
+let timerSec = 0;
+
+async function init() {
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById('localVideoSmall').srcObject = localStream;
+  } catch(e) {
+    setIdleStatus('Нет камеры/микрофона');
+  }
+
+  peer = new Peer(undefined, {
+    host: '0.peerjs.com', port: 443, secure: true, path: '/',
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' }
+      ]
+    }
+  });
+
+  peer.on('open', () => setIdleStatus('Готов к звонку'));
+  peer.on('error', (e) => setIdleStatus('Ошибка: ' + e.type));
+}
+
+function toggleCall() {
+  if (isCalling) endCall();
+  else startCall();
+}
+
+function startCall() {
+  if (!peer || !localStream) { setIdleStatus('Нет соединения'); return; }
+  isCalling = true;
+  document.getElementById('callBtn').classList.add('calling');
+  document.getElementById('callBtn').textContent = '📵';
+  document.getElementById('callLabel').textContent = 'ЗАВЕРШИТЬ';
+  setIdleStatus('Вызов...');
+
+  const call = peer.call(TESCA_PEER_ID, localStream);
+  currentCall = call;
+
+  call.on('stream', (remoteStream) => {
+    showCallScreen(remoteStream);
+  });
+
+  call.on('close', () => endCall());
+  call.on('error', () => endCall());
+
+  // Timeout если не отвечают
+  setTimeout(() => {
+    if (isCalling && !document.getElementById('callScreen').classList.contains('active')) {
+      setIdleStatus('Нет ответа');
+      endCall();
+    }
+  }, 30000);
+}
+
+function showCallScreen(remoteStream) {
+  document.getElementById('remoteVideo').srcObject = remoteStream;
+  document.getElementById('idleScreen').style.display = 'none';
+  document.getElementById('callScreen').classList.add('active');
+  document.getElementById('callerStatus').textContent = 'Тёща на связи';
+  startTimer();
+}
+
+function endCall() {
+  isCalling = false;
+  if (currentCall) { currentCall.close(); currentCall = null; }
+  stopTimer();
+  document.getElementById('remoteVideo').srcObject = null;
+  document.getElementById('callScreen').classList.remove('active');
+  document.getElementById('idleScreen').style.display = '';
+  document.getElementById('callBtn').classList.remove('calling');
+  document.getElementById('callBtn').textContent = '📞';
+  document.getElementById('callLabel').textContent = 'ПОЗВОНИТЬ';
+  setIdleStatus('Готов к звонку');
+}
+
+function toggleMic() {
+  micMuted = !micMuted;
+  if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !micMuted);
+  const btn = document.getElementById('btnMic');
+  btn.classList.toggle('muted', micMuted);
+  btn.querySelector('.ctrl-icon').textContent = micMuted ? '🔇' : '🎤';
+}
+
+function toggleCam() {
+  camOff = !camOff;
+  if (localStream) localStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+  const btn = document.getElementById('btnCam');
+  btn.classList.toggle('off', camOff);
+  btn.querySelector('.ctrl-icon').textContent = camOff ? '🚫' : '📷';
+}
+
+function startTimer() {
+  timerSec = 0;
+  timerInterval = setInterval(() => {
+    timerSec++;
+    const m = Math.floor(timerSec / 60);
+    const s = String(timerSec % 60).padStart(2, '0');
+    document.getElementById('callTimer').textContent = m + ':' + s;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('callTimer').textContent = '0:00';
+}
+
+function setIdleStatus(t) { document.getElementById('idleStatus').textContent = t; }
+
+init();
+</script>
+</body>
+</html>
