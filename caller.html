@@ -246,7 +246,7 @@ async function init() {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' }
+        { urls: ['turn:178.105.59.151:3478?transport=udp', 'turn:178.105.59.151:3478?transport=tcp'], username: 'tesca', credential: '3fc838dfaf53829ea91949457f772cb5' }
       ]
     }
   });
