@@ -229,6 +229,9 @@ const TESCA_PEER_ID = 'tesca-pashchenko-home-2026';
 // ?auto=1 — страницу открыли кнопкой «Принять» из уведомления: звоним сразу
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 if (AUTO) history.replaceState(null, '', location.pathname);
+// Внутри приложения «Мама звонит» (Android): сообщаем ему, что звонок окончен — оно само закроет экран
+const APP = window.TescaApp || null;
+function appEnded(reason) { if (APP) try { APP.ended(reason || ''); } catch (e) {} }
 
 let peer = null;
 let currentCall = null;
@@ -245,6 +248,7 @@ async function init() {
     document.getElementById('localVideoSmall').srcObject = localStream;
   } catch(e) {
     setIdleStatus('Нет камеры/микрофона');
+    if (AUTO) appEnded('Нет доступа к камере или микрофону');
   }
 
   peer = new Peer(undefined, {
@@ -262,7 +266,10 @@ async function init() {
     setIdleStatus('Готов к звонку');
     if (AUTO && !isCalling) startCall();
   });
-  peer.on('error', (e) => setIdleStatus('Ошибка: ' + e.type));
+  peer.on('error', (e) => {
+    setIdleStatus('Ошибка: ' + e.type);
+    if (isCalling || AUTO) { endCall('Не удалось соединиться'); }
+  });
 }
 
 function toggleCall() {
@@ -286,13 +293,14 @@ function startCall() {
   });
 
   call.on('close', () => endCall());
-  call.on('error', () => endCall());
+  call.on('error', () => endCall('Связь прервалась'));
+  watchConnection(call);
 
   // Timeout если не отвечают
   setTimeout(() => {
     if (isCalling && !document.getElementById('callScreen').classList.contains('active')) {
       setIdleStatus('Нет ответа');
-      endCall();
+      endCall('Нет ответа');
     }
   }, 30000);
 }
@@ -305,7 +313,26 @@ function showCallScreen(remoteStream) {
   startTimer();
 }
 
-function endCall() {
+// Если тёща закрыла окно или пропал интернет, PeerJS не всегда присылает close — следим за самим соединением
+function watchConnection(call) {
+  let lostTimer = null;
+  const attach = () => {
+    const pc = call.peerConnection;
+    if (!pc) return setTimeout(attach, 300);
+    pc.addEventListener('iceconnectionstatechange', () => {
+      const st = pc.iceConnectionState;
+      if (st === 'failed' || st === 'closed') { if (currentCall === call) endCall('Связь прервалась'); }
+      else if (st === 'disconnected') {
+        clearTimeout(lostTimer);
+        lostTimer = setTimeout(() => { if (currentCall === call && pc.iceConnectionState === 'disconnected') endCall('Связь прервалась'); }, 6000);
+      } else clearTimeout(lostTimer);
+    });
+  };
+  attach();
+}
+
+function endCall(reason) {
+  const wasCalling = isCalling;
   isCalling = false;
   if (currentCall) { currentCall.close(); currentCall = null; }
   stopTimer();
@@ -315,7 +342,8 @@ function endCall() {
   document.getElementById('callBtn').classList.remove('calling');
   document.getElementById('callBtn').textContent = '📞';
   document.getElementById('callLabel').textContent = 'ПОЗВОНИТЬ';
-  setIdleStatus('Готов к звонку');
+  setIdleStatus(typeof reason === 'string' ? reason : 'Готов к звонку');
+  if (wasCalling) appEnded(typeof reason === 'string' ? reason : '');
 }
 
 function toggleMic() {
