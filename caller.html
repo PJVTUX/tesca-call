@@ -184,6 +184,11 @@ html, body {
 .btn-end   .ctrl-icon { background: #c03020; box-shadow: 0 4px 20px rgba(192,48,32,0.5); }
 .btn-cam   .ctrl-icon { background: rgba(255,255,255,0.12); }
 .btn-cam.off .ctrl-icon { background: rgba(255,60,60,0.3); }
+/* Внутри приложения «Мама звонит» кнопки рисует само приложение — здесь только видео */
+body.in-app .idle-screen, body.in-app .controls { display:none !important; }
+body.in-app .call-screen { display:flex; }
+body.in-app #localVideoSmall { bottom:auto; top:70px; right:14px; width:104px; height:146px; border-radius:18px; }
+body.in-app .caller-status { font-size:16px; padding:7px 18px; }
 </style>
 </head>
 <body>
@@ -234,6 +239,7 @@ if (AUTO) history.replaceState(null, '', location.pathname);
 // Внутри приложения «Мама звонит» (Android): сообщаем ему, что звонок окончен — оно само закроет экран
 const APP = window.TescaApp || null;
 function appEnded(reason) { if (APP) try { APP.ended(reason || ''); } catch (e) {} }
+if (APP) document.body.classList.add('in-app');
 
 let peer = null;
 let currentCall = null;
@@ -286,6 +292,7 @@ function startCall() {
   document.getElementById('callBtn').textContent = '📵';
   document.getElementById('callLabel').textContent = 'ЗАВЕРШИТЬ';
   setIdleStatus('Вызов...');
+  document.getElementById('callerStatus').textContent = 'Звоним…';
 
   const call = peer.call(TESCA_PEER_ID, localStream);
   currentCall = call;
@@ -311,7 +318,7 @@ function showCallScreen(remoteStream) {
   document.getElementById('remoteVideo').srcObject = remoteStream;
   document.getElementById('idleScreen').style.display = 'none';
   document.getElementById('callScreen').classList.add('active');
-  document.getElementById('callerStatus').textContent = 'Тёща на связи';
+  document.getElementById('callerStatus').textContent = APP ? 'Мама на связи' : 'Тёща на связи';
   startTimer();
 }
 
@@ -354,6 +361,7 @@ function toggleMic() {
   const btn = document.getElementById('btnMic');
   btn.classList.toggle('muted', micMuted);
   btn.querySelector('.ctrl-icon').textContent = micMuted ? '🔇' : '🎤';
+  return micMuted;
 }
 
 function toggleCam() {
@@ -362,6 +370,7 @@ function toggleCam() {
   const btn = document.getElementById('btnCam');
   btn.classList.toggle('off', camOff);
   btn.querySelector('.ctrl-icon').textContent = camOff ? '🚫' : '📷';
+  return camOff;
 }
 
 function startTimer() {
