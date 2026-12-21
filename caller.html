@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Позвонить тёще</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a14">
@@ -15,6 +15,7 @@
 
 html, body {
   width: 100vw; height: 100vh;
+  height: 100dvh; /* видимая высота: без нижней панели браузера, иначе кнопки уезжают под неё */
   overflow: hidden;
   background: #0a0a14;
   font-family: 'Nunito', sans-serif;
@@ -147,7 +148,8 @@ html, body {
 /* ── CONTROLS BAR ── */
 .controls {
   background: #111;
-  padding: 22px 30px 30px;
+  padding: 22px 30px calc(30px + env(safe-area-inset-bottom));
+  flex-shrink: 0;
   display: flex;
   justify-content: space-around;
   align-items: center;
